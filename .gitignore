@@ -68,7 +68,13 @@ lint/tmp/
 output.json
 output-metadata.json
 
-git token
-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
+# Claude Code files (local only)
+CLAUDE.md
+.claude/
+claude-*.md
+claude_*.md
+*claude*
+.claude_*
 
-Now if I want to implement workflow-manager.txt
+# Workflow files
+workflow-manager.txt
