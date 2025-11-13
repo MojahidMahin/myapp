@@ -69,11 +69,10 @@ output.json
 output-metadata.json
 
 # Claude Code files (local only)
-CLAUDE.md
+# Note: CLAUDE.md is NOT ignored as it's repository documentation
 .claude/
 claude-*.md
 claude_*.md
-*claude*
 .claude_*
 
 # Workflow files
