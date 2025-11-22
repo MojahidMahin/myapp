@@ -200,6 +200,12 @@
             android:label="Image Workflow Orchestrator"
             android:theme="@style/Theme.MyApplication" />
 
+        <activity
+            android:name=".ui.SOHBAssistantActivity"
+            android:exported="false"
+            android:label="SOHB Digital Assistant"
+            android:theme="@style/Theme.MyApplication" />
+
         <!-- Geofence Broadcast Receiver -->
         <receiver
             android:name=".service.GeofenceBroadcastReceiver"

@@ -12,9 +12,12 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         WorkflowExecutionEntity::class,
         ProcessedEmailEntity::class,
         ProcessedTelegramMessageEntity::class,
-        ContactEntity::class
+        ContactEntity::class,
+        SOHBContentEntity::class,
+        SOHBQueryEntity::class,
+        SOHBEditionEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = false
 )
 abstract class WorkflowDatabase : RoomDatabase() {
@@ -24,6 +27,9 @@ abstract class WorkflowDatabase : RoomDatabase() {
     abstract fun processedEmailDao(): ProcessedEmailDao
     abstract fun processedTelegramMessageDao(): ProcessedTelegramMessageDao
     abstract fun contactDao(): ContactDao
+    abstract fun sohbContentDao(): SOHBContentDao
+    abstract fun sohbQueryDao(): SOHBQueryDao
+    abstract fun sohbEditionDao(): SOHBEditionDao
     
     companion object {
         @Volatile

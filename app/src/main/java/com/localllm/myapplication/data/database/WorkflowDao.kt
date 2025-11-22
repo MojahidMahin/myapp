@@ -182,3 +182,99 @@ interface ContactDao {
     @Query("SELECT COUNT(*) FROM contacts")
     suspend fun getContactCount(): Int
 }
+
+@Dao
+interface SOHBContentDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertContent(content: SOHBContentEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAllContent(contents: List<SOHBContentEntity>)
+
+    @Query("SELECT * FROM sohb_content WHERE id = :id")
+    suspend fun getContentById(id: String): SOHBContentEntity?
+
+    @Query("SELECT * FROM sohb_content WHERE edition = :edition")
+    suspend fun getContentByEdition(edition: Int): List<SOHBContentEntity>
+
+    @Query("SELECT * FROM sohb_content WHERE chapter LIKE '%' || :query || '%' OR section LIKE '%' || :query || '%' OR title LIKE '%' || :query || '%' OR content LIKE '%' || :query || '%'")
+    suspend fun searchContent(query: String): List<SOHBContentEntity>
+
+    @Query("SELECT * FROM sohb_content WHERE tags LIKE '%' || :keyword || '%'")
+    suspend fun searchByKeyword(keyword: String): List<SOHBContentEntity>
+
+    @Query("SELECT * FROM sohb_content WHERE chapter = :chapter AND section = :section")
+    suspend fun getContentByChapterSection(chapter: String, section: String): List<SOHBContentEntity>
+
+    @Query("SELECT * FROM sohb_content WHERE edition = :edition ORDER BY chapter, section, pageNumber")
+    suspend fun getContentByEditionOrdered(edition: Int): List<SOHBContentEntity>
+
+    @Update
+    suspend fun updateContent(content: SOHBContentEntity)
+
+    @Delete
+    suspend fun deleteContent(content: SOHBContentEntity)
+
+    @Query("DELETE FROM sohb_content WHERE edition = :edition")
+    suspend fun deleteContentByEdition(edition: Int)
+
+    @Query("SELECT COUNT(*) FROM sohb_content WHERE edition = :edition")
+    suspend fun getContentCountByEdition(edition: Int): Int
+}
+
+@Dao
+interface SOHBQueryDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertQuery(query: SOHBQueryEntity)
+
+    @Query("SELECT * FROM sohb_queries WHERE queryId = :queryId")
+    suspend fun getQueryById(queryId: String): SOHBQueryEntity?
+
+    @Query("SELECT * FROM sohb_queries WHERE userId = :userId ORDER BY timestamp DESC LIMIT :limit")
+    suspend fun getUserQueries(userId: String, limit: Int = 100): List<SOHBQueryEntity>
+
+    @Query("SELECT * FROM sohb_queries ORDER BY timestamp DESC LIMIT :limit")
+    suspend fun getRecentQueries(limit: Int = 50): List<SOHBQueryEntity>
+
+    @Query("SELECT * FROM sohb_queries WHERE sourceType = :sourceType ORDER BY timestamp DESC")
+    suspend fun getQueriesBySource(sourceType: String): List<SOHBQueryEntity>
+
+    @Update
+    suspend fun updateQuery(query: SOHBQueryEntity)
+
+    @Delete
+    suspend fun deleteQuery(query: SOHBQueryEntity)
+
+    @Query("SELECT COUNT(*) FROM sohb_queries WHERE isFromExternalSource = 1")
+    suspend fun getExternalSourceQueryCount(): Int
+}
+
+@Dao
+interface SOHBEditionDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertEdition(edition: SOHBEditionEntity)
+
+    @Query("SELECT * FROM sohb_editions WHERE id = :id")
+    suspend fun getEditionById(id: String): SOHBEditionEntity?
+
+    @Query("SELECT * FROM sohb_editions WHERE editionNumber = :editionNumber")
+    suspend fun getEditionByNumber(editionNumber: Int): SOHBEditionEntity?
+
+    @Query("SELECT * FROM sohb_editions WHERE isActive = 1 ORDER BY editionNumber DESC")
+    suspend fun getActiveEditions(): List<SOHBEditionEntity>
+
+    @Query("SELECT * FROM sohb_editions ORDER BY editionNumber DESC")
+    suspend fun getAllEditions(): List<SOHBEditionEntity>
+
+    @Query("SELECT * FROM sohb_editions WHERE isActive = 1 ORDER BY editionNumber DESC LIMIT 1")
+    suspend fun getLatestActiveEdition(): SOHBEditionEntity?
+
+    @Update
+    suspend fun updateEdition(edition: SOHBEditionEntity)
+
+    @Delete
+    suspend fun deleteEdition(edition: SOHBEditionEntity)
+
+    @Query("DELETE FROM sohb_editions WHERE editionNumber = :editionNumber")
+    suspend fun deleteEditionByNumber(editionNumber: Int)
+}

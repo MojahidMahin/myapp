@@ -258,3 +258,48 @@ fun Contact.toEntity(): ContactEntity {
         updatedAt = updatedAt
     )
 }
+
+// SOHB (Standard Operating Handbook) Entities
+@Entity(tableName = "sohb_content")
+data class SOHBContentEntity(
+    @PrimaryKey val id: String,
+    val edition: Int, // Edition number of the SOHB
+    val chapter: String, // Chapter/Section name
+    val section: String, // Sub-section name
+    val pageNumber: Int, // Original page number
+    val title: String, // Content title
+    val content: String, // Full content text
+    val tags: String, // JSON array of tags for searching
+    val keywords: String, // JSON array of keywords
+    val isIndexed: Boolean = true,
+    val uploadedAt: Long = System.currentTimeMillis(),
+    val lastModified: Long = System.currentTimeMillis()
+)
+
+@Entity(tableName = "sohb_queries")
+data class SOHBQueryEntity(
+    @PrimaryKey val queryId: String,
+    val userId: String,
+    val queryText: String,
+    val sourceType: String, // "SOHB" or "EXTERNAL"
+    val responseText: String,
+    val sourcePage: Int? = null, // Page number if from SOHB
+    val sourceChapter: String? = null,
+    val isFromExternalSource: Boolean = false,
+    val externalSourceNote: String? = null, // Disclaimer message
+    val confidence: Float = 1.0f, // Confidence score of the match
+    val timestamp: Long = System.currentTimeMillis()
+)
+
+@Entity(tableName = "sohb_editions")
+data class SOHBEditionEntity(
+    @PrimaryKey val id: String,
+    val editionNumber: Int,
+    val versionName: String, // e.g., "SOHB v2.0"
+    val releaseDate: Long,
+    val totalPages: Int,
+    val totalSections: Int,
+    val fileSize: Long, // Size in bytes
+    val isActive: Boolean = true,
+    val uploadedAt: Long = System.currentTimeMillis()
+)
