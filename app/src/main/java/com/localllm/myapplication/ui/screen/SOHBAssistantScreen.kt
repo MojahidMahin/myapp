@@ -24,6 +24,9 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
+import com.localllm.myapplication.service.sohb.SOHBQueryEngine
+import com.localllm.myapplication.service.sohb.ExternalSourceService
+import java.util.UUID
 
 data class SOHBChatMessage(
     val id: String,
@@ -38,7 +41,10 @@ data class SOHBChatMessage(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SOHBAssistantScreen() {
+fun SOHBAssistantScreen(
+    queryEngine: SOHBQueryEngine? = null,
+    externalSourceService: ExternalSourceService? = null
+) {
     Log.d("SOHBAssistant", "SOHBAssistantScreen loaded")
 
     var messageText by remember { mutableStateOf(TextFieldValue("")) }
@@ -184,6 +190,8 @@ fun SOHBAssistantScreen() {
                                 coroutineScope.launch {
                                     sendMessage(
                                         messageText.text,
+                                        queryEngine,
+                                        externalSourceService,
                                         { newMessage ->
                                             chatMessages = chatMessages + newMessage
                                         },
@@ -214,6 +222,8 @@ fun SOHBAssistantScreen() {
                             coroutineScope.launch {
                                 sendMessage(
                                     messageText.text,
+                                    queryEngine,
+                                    externalSourceService,
                                     { newMessage ->
                                         chatMessages = chatMessages + newMessage
                                     },
@@ -377,45 +387,70 @@ private fun formatTime(timestamp: Long): String {
 
 private suspend fun sendMessage(
     query: String,
+    queryEngine: SOHBQueryEngine?,
+    externalSourceService: ExternalSourceService?,
     onMessageAdded: (SOHBChatMessage) -> Unit,
     onLoadingChange: (Boolean) -> Unit
 ) {
     onLoadingChange(true)
 
     try {
-        val messageId = java.util.UUID.randomUUID().toString()
-
         // Add user message
         onMessageAdded(
             SOHBChatMessage(
-                id = messageId,
+                id = UUID.randomUUID().toString(),
                 content = query,
                 isUser = true
             )
         )
 
-        // Simulate processing delay
-        kotlinx.coroutines.delay(500)
+        // Query SOHB database
+        val result = if (queryEngine != null) {
+            queryEngine.querySOHB(
+                userId = "current_user",
+                queryText = query
+            )
+        } else {
+            // Fallback to mock if engine is not available
+            generateMockResponse(query)
+        }
 
-        // Generate mock response
-        val response = generateMockResponse(query)
+        // If no SOHB result, try external source
+        val finalResponse = if (result.responseText.isEmpty() && externalSourceService != null) {
+            val externalResult = externalSourceService.fetchExternalAnswer(query)
+            if (externalResult != null) {
+                result.copy(
+                    responseText = externalResult.content,
+                    isFromExternalSource = true,
+                    externalSourceNote = externalResult.disclaimer,
+                    confidence = 0.65f
+                )
+            } else {
+                result.copy(
+                    responseText = "I couldn't find information about \"$query\" in the SOHB or external sources. Please try a different query or contact your administrator."
+                )
+            }
+        } else {
+            result
+        }
 
+        // Add assistant response
         onMessageAdded(
             SOHBChatMessage(
-                id = java.util.UUID.randomUUID().toString(),
-                content = response.text,
+                id = UUID.randomUUID().toString(),
+                content = finalResponse.responseText,
                 isUser = false,
-                sourceChapter = response.chapter,
-                sourcePage = response.page,
-                isFromExternalSource = response.isExternal,
-                confidence = response.confidence
+                sourceChapter = finalResponse.sourceChapter,
+                sourcePage = finalResponse.sourcePage,
+                isFromExternalSource = finalResponse.isFromExternalSource,
+                confidence = finalResponse.confidence
             )
         )
     } catch (e: Exception) {
         Log.e("SOHBAssistant", "Error processing query", e)
         onMessageAdded(
             SOHBChatMessage(
-                id = java.util.UUID.randomUUID().toString(),
+                id = UUID.randomUUID().toString(),
                 content = "Error processing query: ${e.message}",
                 isUser = false,
                 confidence = 0.0f
@@ -426,66 +461,23 @@ private suspend fun sendMessage(
     }
 }
 
-data class MockResponse(
-    val text: String,
-    val chapter: String? = null,
-    val page: Int? = null,
-    val isExternal: Boolean = false,
-    val confidence: Float = 0.85f
-)
-
-private fun generateMockResponse(query: String): MockResponse {
-    return when {
-        query.contains("sohb", ignoreCase = true) || query.contains("handbook", ignoreCase = true) -> {
-            MockResponse(
-                text = "The SOHB (Standard Operating Handbook) is the primary knowledge source containing standardized procedures, guidelines, and best practices. It ensures consistency and quality across all operations.\n\n" +
-                       "Key features:\n" +
-                       "• Comprehensive procedure documentation\n" +
-                       "• Best practices and guidelines\n" +
-                       "• Updated regularly with new editions\n" +
-                       "• Searchable by keywords and topics",
-                chapter = "Chapter 1: Introduction",
-                page = 1,
-                confidence = 0.95f
-            )
-        }
-        query.contains("procedure", ignoreCase = true) || query.contains("how", ignoreCase = true) -> {
-            MockResponse(
-                text = "Standard procedures in the SOHB are organized by department and function. Each procedure includes:\n\n" +
-                       "• Step-by-step instructions\n" +
-                       "• Required resources\n" +
-                       "• Quality checkpoints\n" +
-                       "• Expected outcomes\n\n" +
-                       "For specific procedures, please ask about the particular process or department.",
-                chapter = "Chapter 2: Standard Procedures",
-                page = 15,
-                confidence = 0.88f
-            )
-        }
-        query.contains("update", ignoreCase = true) || query.contains("version", ignoreCase = true) -> {
-            MockResponse(
-                text = "The SOHB is updated regularly to reflect changes in operations and best practices. New editions are released periodically and can be uploaded through the administration panel.\n\n" +
-                       "Version management includes:\n" +
-                       "• Automatic content indexing\n" +
-                       "• Previous edition archiving\n" +
-                       "• Seamless version switching",
-                chapter = "Administration Guide",
-                page = 205,
-                confidence = 0.90f
-            )
-        }
-        else -> {
-            // External source fallback
-            MockResponse(
-                text = "I couldn't find specific information about \"$query\" in the SOHB database. This response is from an external knowledge source:\n\n" +
-                       "This appears to be a question about a topic not covered in the current SOHB edition. " +
-                       "For accurate information, please:\n" +
-                       "1. Check if a newer SOHB edition is available\n" +
-                       "2. Consult with your department lead\n" +
-                       "3. Submit a request for SOHB content update",
-                isExternal = true,
-                confidence = 0.65f
-            )
-        }
-    }
+// Fallback mock response when database is empty
+private fun generateMockResponse(query: String): com.localllm.myapplication.service.sohb.SOHBQueryResult {
+    return com.localllm.myapplication.service.sohb.SOHBQueryResult(
+        queryId = UUID.randomUUID().toString(),
+        responseText = buildString {
+            append("I couldn't find specific information about \"$query\" in the current SOHB edition.\n\n")
+            append("Possible actions:\n")
+            append("1. Try rephrasing your question\n")
+            append("2. Check if a newer SOHB edition is available\n")
+            append("3. Consult with your department lead\n")
+            append("4. Submit a request for SOHB content update")
+        },
+        sourceChapter = null,
+        sourcePage = null,
+        isFromExternalSource = true,
+        externalSourceNote = "Note: This answer is based on an external source, not the official SOHB.",
+        confidence = 0.5f,
+        relatedContent = emptyList()
+    )
 }

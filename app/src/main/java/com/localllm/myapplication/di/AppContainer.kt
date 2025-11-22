@@ -11,6 +11,8 @@ import com.localllm.myapplication.service.*
 import com.localllm.myapplication.ui.viewmodel.AuthViewModel
 import com.localllm.myapplication.ui.viewmodel.ChatViewModel
 import com.localllm.myapplication.ui.viewmodel.AIGalleryViewModel
+import com.localllm.myapplication.service.sohb.SOHBQueryEngine
+import com.localllm.myapplication.service.sohb.ExternalSourceService
 
 object AppContainer {
     private var backgroundServiceManager: BackgroundServiceManager? = null
@@ -18,7 +20,7 @@ object AppContainer {
     private var llmRepository: LLMRepository? = null
     private var chatViewModel: ChatViewModel? = null
     private var aiGalleryViewModel: AIGalleryViewModel? = null
-    
+
     // Multi-user workflow services
     private var userManager: UserManager? = null
     private var workflowRepository: WorkflowRepository? = null
@@ -30,6 +32,10 @@ object AppContainer {
     private var importExportManager: WorkflowImportExportManager? = null
     private var contactRepository: ContactRepository? = null
     private var contactAutoSaveService: ContactAutoSaveService? = null
+
+    // SOHB services
+    private var sohbQueryEngine: SOHBQueryEngine? = null
+    private var externalSourceService: ExternalSourceService? = null
 
     fun provideAuthViewModel(activity: Activity): AuthViewModel {
         val authRepository = FirebaseAuthRepository(activity)
@@ -183,6 +189,25 @@ object AppContainer {
         return importExportManager!!
     }
 
+    fun provideSOHBQueryEngine(context: Context): SOHBQueryEngine {
+        if (sohbQueryEngine == null) {
+            val db = WorkflowDatabase.getDatabase(context.applicationContext)
+            sohbQueryEngine = SOHBQueryEngine(
+                sohbContentDao = db.sohbContentDao(),
+                sohbQueryDao = db.sohbQueryDao(),
+                sohbEditionDao = db.sohbEditionDao()
+            )
+        }
+        return sohbQueryEngine!!
+    }
+
+    fun provideExternalSourceService(): ExternalSourceService {
+        if (externalSourceService == null) {
+            externalSourceService = ExternalSourceService()
+        }
+        return externalSourceService!!
+    }
+
     fun cleanup() {
         backgroundServiceManager?.stopBackgroundService()
         backgroundServiceManager = null
@@ -191,7 +216,7 @@ object AppContainer {
         llmRepository = null
         chatViewModel = null
         aiGalleryViewModel = null
-        
+
         // Cleanup workflow services
         triggerManager?.stop()
         triggerManager = null
@@ -204,5 +229,9 @@ object AppContainer {
         workflowEngine = null
         contactRepository = null
         contactAutoSaveService = null
+
+        // Cleanup SOHB services
+        sohbQueryEngine = null
+        externalSourceService = null
     }
 }
