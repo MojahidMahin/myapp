@@ -23,6 +23,7 @@ import com.localllm.myapplication.command.BackgroundWorkCommand
 import com.localllm.myapplication.di.AppContainer
 import com.localllm.myapplication.ui.ChatActivity
 import com.localllm.myapplication.ui.AIGalleryActivity
+import com.localllm.myapplication.ui.SOHBAssistantActivity
 // import com.localllm.myapplication.ui.WorkflowManagerActivity
 import com.localllm.myapplication.ui.viewmodel.AuthViewModel
 // import com.localllm.myapplication.ui.viewmodel.WorkflowViewModel
@@ -358,6 +359,19 @@ fun SignInScreen(viewModel: AuthViewModel) {
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text("👤 Contacts")
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Button(
+                        onClick = {
+                            Log.d("UI", "SOHB Digital Assistant button clicked - starting SOHBAssistantActivity")
+                            val intent = Intent(context, SOHBAssistantActivity::class.java)
+                            context.startActivity(intent)
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("📖 SOHB Digital Assistant")
                     }
                 }
             }
